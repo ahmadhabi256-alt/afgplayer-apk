@@ -18,9 +18,10 @@ public class MainActivity extends AppCompatActivity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
+        settings.setAllowFileAccess(true);
 
         webView.setWebViewClient(new WebViewClient());
-        webView.loadUrl("https://example.com");
+        webView.loadUrl("file:///android_asset/komik.html");
     }
 
     @Override
