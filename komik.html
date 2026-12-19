@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kompayler WebView Helper</title>
+  <style>
+    body { font-family: Tahoma, sans-serif; background: #0f172a; color: #e2e8f0; margin: 0; padding: 20px; }
+    .card { max-width: 780px; margin: auto; background: #1e293b; border-radius: 12px; padding: 20px; }
+    label { display: block; margin-top: 12px; font-weight: bold; }
+    input, textarea { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 10px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: #f8fafc; }
+    textarea { min-height: 180px; direction: ltr; text-align: left; font-family: monospace; }
+    button { margin-top: 14px; padding: 10px 16px; border: 0; border-radius: 8px; background: #16a34a; color: #fff; font-weight: bold; cursor: pointer; }
+    button.secondary { background: #2563eb; margin-right: 8px; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h2>سازنده فایل Workflow و پروژه WebView</h2>
+    <label>نام اپلیکیشن</label>
+    <input id="appName" value="AFG Player" />
+
+    <label>آدرس سایت (URL)</label>
+    <input id="webUrl" value="https://example.com" />
+
+    <button class="secondary" onclick="copyYaml()">کپی android.yml</button>
+    <button onclick="downloadYaml()">دانلود android.yml</button>
+
+    <label>محتوای android.yml</label>
+    <textarea id="yamlBox"></textarea>
+  </div>
+
+  <script>
+    const appInput = document.getElementById('appName');
+    const urlInput = document.getElementById('webUrl');
+    const yamlBox = document.getElementById('yamlBox');
+
+    function buildYaml() {
+      const safeName = (appInput.value || 'MyWebViewApp').replace(/"/g, '');
+      yamlBox.value = `name: Build Android APK
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Create settings.gradle & root build.gradle if missing
+        run: |
+          if [ ! -f settings.gradle ]; then cat << 'EOF' > settings.gradle
+          pluginManagement { repositories { google(); mavenCentral(); gradlePluginPortal() } }
+          dependencyResolutionManagement { repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS); repositories { google(); mavenCentral() } }
+          rootProject.name = "${safeName}"
+          include 'app'
+          EOF
+          fi
+          if [ ! -f build.gradle ]; then cat << 'EOF' > build.gradle
+          plugins { id 'com.android.application' version '8.5.0' apply false }
+          EOF
+          fi
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/outputs/apk/debug/*.apk`;
+    }
+
+    function copyYaml() {
+      navigator.clipboard?.writeText(yamlBox.value);
+      alert('کد android.yml کپی شد.');
+    }
+
+    function downloadYaml() {
+      const blob = new Blob([yamlBox.value], { type: 'text/yaml;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'android.yml';
+      a.click();
+    }
+
+    appInput.addEventListener('input', buildYaml);
+    urlInput.addEventListener('input', buildYaml);
+    buildYaml();
+  </script>
+</body>
+</html>
